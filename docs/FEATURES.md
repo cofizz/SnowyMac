@@ -50,5 +50,10 @@
 - ☑ "Build a Snowman" picks a spot with headroom (verified 4/4 with tall windows open, and on the capture stage)
 - ☑ README, captures, repository hygiene
 
+## 1.1
+- ☑ Plough clears windows: drops in, two passes, shoves snow off the ends, drives off and lands below (unit-tested: window cleared to <10 %, snow lands on the ground, two landings, finishes). Not yet watched live on screen.
+- ☑ Random snowman spot (verified live: 6/6 built, at different places)
+- ◐ Santa's first visit 2½–5½ min after launch, then more frequent (implemented; the live wait was interrupted when the Mac stopped drawing)
+
 ## Not built (by decision)
 - ☐ Further skies and live weather · ☐ Wallpapers · ☐ Lights synced to music

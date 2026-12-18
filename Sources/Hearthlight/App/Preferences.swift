@@ -42,7 +42,15 @@ enum Frequency: String, CaseIterable, Identifiable {
     case rarely, sometimes, often
     var id: String { rawValue }
     var title: String { self == .rarely ? "Rarely" : self == .sometimes ? "Sometimes" : "Often" }
-    /// Minutes between surprise visits.
+    /// Minutes between Santa's surprise visits (the first one comes a few minutes after launch).
+    var santaMinutes: ClosedRange<Double> {
+        switch self {
+        case .rarely: 25...45
+        case .sometimes: 10...20
+        case .often: 4...8
+        }
+    }
+    /// Minutes between plough visits to the ground (window visits can come four times as often).
     var minutes: ClosedRange<Double> {
         switch self {
         case .rarely: 50...100

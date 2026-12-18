@@ -13,7 +13,8 @@ enum Demo {
         if CommandLine.arguments.contains("--stage") { prefs.showOverFullScreenApps = true }
         switch name {
         case "snowman": snowman(d)
-        case "plough": d.after(1) { d.sendPlough(fromLeft: true) }
+        case "plough": d.after(1) { d.sendPlough(fromLeft: true, onGround: true) }
+        case "window-plough": d.after(2) { d.sendPlough(fromLeft: true) }
         case "fire": d.after(0.5) { prefs.fireplaceLit = true }
         case "frost": frost(d)
         case "lights": d.after(0.3) { prefs.lightsOn = true }
@@ -22,14 +23,14 @@ enum Demo {
         case "toggles": toggles(d, prefs: prefs)
         case "plough-fire":
             d.after(0.3) { prefs.fireplaceLit = true }
-            d.after(5) { d.sendPlough(fromLeft: true) }
+            d.after(5) { d.sendPlough(fromLeft: true, onGround: true) }
         case "snowman-button":
-            for k in 0..<4 { d.after(1 + Double(k) * 10) { d.balls.removeAll(); d.buildSnowman() } }
+            for k in 0..<6 { d.after(1 + Double(k) * 8) { d.balls.removeAll(); d.buildSnowman() } }
         case "soak": soak(d, prefs: prefs, cycle: 0)
         case "all":
             snowman(d)
             d.after(0.5) { prefs.fireplaceLit = true; prefs.lightsOn = true }
-            d.after(16) { d.sendPlough(fromLeft: false) }
+            d.after(16) { d.sendPlough(fromLeft: false, onGround: true) }
             d.after(22) { d.callSanta() }
         default: NSLog("Hearthlight: unknown demo \(name)")
         }
@@ -80,7 +81,7 @@ enum Demo {
     static func soak(_ d: EffectsDirector, prefs: Preferences, cycle: Int) {
         prefs.fireplaceLit = true
         prefs.lightsOn = true
-        d.sendPlough(fromLeft: cycle % 2 == 0)
+        d.sendPlough(fromLeft: cycle % 2 == 0, onGround: cycle % 2 == 0)
         d.callSanta()
         d.after(18) {
             for p in d.santa.presents where p.mode == .resting { d.openPresent(p.id) }

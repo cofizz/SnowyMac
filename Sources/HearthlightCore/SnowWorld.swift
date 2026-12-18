@@ -410,6 +410,17 @@ public final class SnowWorld {
         }
     }
 
+    /// Throws `volume` of snow off a surface as tumbling clumps that land (and deposit) elsewhere.
+    public func dropSnow(volume: Float, at p: SIMD2<Float>, velocity: SIMD2<Float>, fromUID: Int) {
+        var left = volume
+        // Big loads go as several bursts so no single clump is enormous.
+        while left > 0.5 {
+            let part = min(left, 90)
+            spawnClumps(volume: part, at: p + SIMD2(rng.signed() * 4, rng.unit() * 6), velocity: velocity, ignoreUID: fromUID)
+            left -= part
+        }
+    }
+
     private func spawnClumps(volume: Float, at p: SIMD2<Float>, velocity: SIMD2<Float>, ignoreUID: Int) {
         guard particles.count < Self.maxParticles - 4 else { return }
         let pieces = volume > 60 ? 3 : (volume > 24 ? 2 : 1)

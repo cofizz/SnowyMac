@@ -22,11 +22,11 @@ Hearthlight is a menu bar app. It draws a transparent, click-through layer over 
 
 - **Snow that behaves like snow.** Flakes fall in three depth layers, with gusting wind and parallax. They settle on the top edges of your real windows and at the bottom of the screen, and the snow is conserved as it moves. Move a window gently and its snow rides along. Jerk it and the snow slides off. Shake it and the snow breaks into clumps that tumble onto whatever is below.
 - **Snowballs and snowmen.** Hold ⌥ and sweep the pointer through settled snow to roll a ball. It picks up real snow and leaves a groove behind it. Stack three balls and they become a snowman that blinks, looks at your pointer and waves.
-- **Snowplough.** It visits when the ground gets deep and pushes the snow into a berm. It bounces on its suspension and stops to honk rather than hit a snowman.
+- **Snowplough.** When a window's top edge is piled high, the plough drops onto it, shoves the snow off the end and drives off after it. It also clears the ground when that gets deep. It bounces on its suspension and stops to honk rather than hit a snowman.
 - **Fireplace.** Animated flames, embers and smoke. Its warm light falls on nearby snow, and the heat melts it.
 - **Frost.** Ice grows in from the screen edges. Move the pointer to scrape it off; it slowly freezes over again.
 - **Window lights.** A string of glass bulbs along each window's visible top edge, with four palettes and four patterns.
-- **Santa.** He flies across now and then and drops a present on a window or the ground. Click it to open it: a golden flurry, confetti or a snowman kit.
+- **Santa.** He flies across every so often (first a few minutes after launch) and drops a present on a window or the ground. Click it to open it: a golden flurry, confetti or a snowman kit.
 - **Sound.** 21 recorded sounds, with looping fire, engine, bells and scraping, plus several takes of the frequent one-shots so repeats don't sound the same.
 
 Every effect can be switched on and off by itself, from the menu bar panel or from Settings.
@@ -90,7 +90,7 @@ open build/Hearthlight.app    # a snowflake appears in the menu bar
 - **Quitting:** use the panel's Quit button or ⌘Q while Settings is open.
 
 ```bash
-swift test                    # 34 unit tests for the simulation (snow, snowballs, plough, heat, frost, Santa)
+swift test                    # 36 unit tests for the simulation (snow, snowballs, plough, heat, frost, Santa)
 ```
 
 ### Developer tools

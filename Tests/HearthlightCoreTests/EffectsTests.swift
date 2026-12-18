@@ -40,6 +40,51 @@ final class EffectsTests: XCTestCase {
         XCTAssertTrue(fx.particles.isEmpty || fx.particles.allSatisfy { $0.kind == .smoke })
     }
 
+    func testPloughShovesWindowSnowOffTheEndAndDrivesAway() {
+        let w = world(ground: 0)
+        w.updateWindows([WindowSnapshot(id: 7, frame: Box(x: 300, y: 200, width: 600, height: 300))], sampleTime: 0)
+        let win = w.surfaceList.first { if case .window = $0.key { return true }; return false }!
+        for i in 0..<win.cellCount { win.heights[i] = win.maxHeight * 0.7 }
+        let start = win.totalVolume
+        XCTAssertTrue(Plough.windowToClear(in: w, minFill: 0.5) === win, "a deep, still window qualifies")
+
+        let p = Plough()
+        p.start(world: w, onSurface: win, fromLeft: true)
+        XCTAssertTrue(p.airborne, "drops in from above")
+        var t: Float = 0
+        var landings: [SIMD2<Float>] = []
+        var sawOnWindow = false
+        while p.isActive && t < 60 {
+            p.step(dt: 1.0 / 60, world: w, balls: nil, fx: nil); w.step(dt: 1.0 / 60)
+            for e in p.events { if case .landed(let at, _) = e { landings.append(at) } }
+            p.events.removeAll { if case .landed = $0 { return true }; return false }
+            if p.surfaceUID == win.uid { sawOnWindow = true }
+            t += 1.0 / 60
+        }
+        XCTAssertTrue(sawOnWindow)
+        XCTAssertEqual(landings.count, 2, "lands on the window, then on the ground after driving off it")
+        XCTAssertEqual(landings.first?.y ?? 0, 500, accuracy: 30)
+        XCTAssertEqual(landings.last?.y ?? 99, 0, accuracy: 25, "on the ground (on top of the snow it shoved there)")
+        XCTAssertFalse(p.isActive, "drives away along the ground")
+        XCTAssertLessThan(win.totalVolume, start * 0.1, "the window is cleared end to end")
+        XCTAssertTrue(p.events.contains { if case .turnedAround = $0 { return true }; return false }, "two passes")
+        XCTAssertGreaterThan(p.dumped, start * 0.5, "it went over the end")
+        for _ in 0..<(60 * 4) { w.step(dt: 1.0 / 60) }   // let the clumps land
+        let g = w.surfaces[.ground(1)]!
+        XCTAssertGreaterThan(g.totalVolume, start * 0.5, "the shoved snow ends up on the ground")
+    }
+
+    func testShallowOrMovingWindowsAreLeftAlone() {
+        let w = world(ground: 0)
+        w.updateWindows([WindowSnapshot(id: 7, frame: Box(x: 300, y: 200, width: 600, height: 300))], sampleTime: 0)
+        let win = w.surfaceList.first { if case .window = $0.key { return true }; return false }!
+        for i in 0..<win.cellCount { win.heights[i] = win.maxHeight * 0.1 }
+        XCTAssertNil(Plough.windowToClear(in: w, minFill: 0.5))
+        w.updateWindows([WindowSnapshot(id: 7, frame: Box(x: 300, y: 200, width: 200, height: 300))], sampleTime: 0.1)
+        for i in 0..<win.cellCount { win.heights[i] = win.maxHeight }
+        XCTAssertNil(Plough.windowToClear(in: w, minFill: 0.5), "too narrow for the plough")
+    }
+
     func testPloughAcceleratesSmoothly() {
         let w = world()
         let p = Plough()

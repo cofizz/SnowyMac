@@ -65,8 +65,9 @@ final class EffectsDirector {
         self.world = world
         self.prefs = prefs
         balls = SnowballSystem(world: world)
-        santa.interval = prefs.santaFrequency.minutes
-        santa.scheduleNext(from: 0)
+        santa.interval = prefs.santaFrequency.santaMinutes
+        // First surprise visit a few minutes after launch, then at the chosen frequency.
+        santa.nextVisit = Double.random(in: 150...330)
         mouseMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown]) { [weak self] e in
             if e.clickCount == 2 { self?.handleDoubleClick(at: NSEvent.mouseLocation) }
         }
@@ -100,33 +101,51 @@ final class EffectsDirector {
         guard prefs.santaVisits else { return }
         santa.call(world: world)
     }
-    func sendPlough(fromLeft: Bool = Bool.random()) {
+    /// Sends the plough: onto the snowiest window if one has a fair amount of snow, otherwise along the ground.
+    func sendPlough(fromLeft: Bool = Bool.random(), onGround: Bool = false) {
         guard !plough.isActive else { return }
-        plough.start(world: world, display: 0, fromLeft: fromLeft)
+        if !onGround, let w = Plough.windowToClear(in: world, minFill: 0.2) {
+            plough.start(world: world, onSurface: w, fromLeft: fromLeft)
+        } else {
+            plough.start(world: world, display: 0, fromLeft: fromLeft)
+        }
         lastPloughVisit = world.time
     }
     /// Drops three balls of descending size so they stack into a snowman through the normal physics.
     /// Picks the front-most window with room on top, or the ground beside the fireplace side.
     func buildSnowman() {
         guard prefs.snowmanEnabled, balls.balls.count <= SnowballSystem.maxBalls - 3 else { return }
-        var spot: SIMD2<Float>?
+        // Somewhere different each time: a random spot on a window with room above it, or on the ground.
         let surfaces = world.surfaceList.filter { !$0.hidden }
-        for s in surfaces where s.width > 160 {
-            // Room for a ~110 pt snowman below the menu bar, and no other edge just above the spot
-            // (the balls would land on that one instead).
+        func clearAbove(_ s: SnowSurface, _ x: Float, _ y: Float) -> Bool {
+            !surfaces.contains { o in o !== s && x >= o.minX && x <= o.maxX && o.baseY > y && o.baseY < y + 140 }
+        }
+        // Keep well away from the fire, which would melt it.
+        let fireX: Float? = prefs.fireplaceLit ? hearthOrigin.map { $0.x + 66 } : nil
+        func awayFromFire(_ x: Float, _ y: Float) -> Bool {
+            guard let fx = fireX, let d = mainDisplay else { return true }
+            return abs(x - fx) > 280 || y > d.frame.minY + 260
+        }
+        var candidates: [SIMD2<Float>] = []
+        for s in surfaces where s.width > 120 {
             guard case .window = s.key, s.rank == 0, let d = mainDisplay, s.baseY < d.frame.maxY - 150 else { continue }
-            let x = s.minX + s.width * 0.72
-            guard let c = s.cellIndex(forX: x), s.exposed[c] else { continue }
-            let y = s.topY(cell: c)
-            let blocked = surfaces.contains { o in
-                o !== s && x >= o.minX && x <= o.minX + o.width && o.baseY > y && o.baseY < y + 140
+            for _ in 0..<6 {
+                let x = Float.random(in: (s.minX + 40)...(s.maxX - 40))
+                guard let c = s.cellIndex(forX: x), s.exposed[c] else { continue }
+                let y = s.topY(cell: c)
+                if clearAbove(s, x, y) && awayFromFire(x, y) { candidates.append(SIMD2(x, y)) }
             }
-            if !blocked { spot = SIMD2(x, y) }
         }
-        if spot == nil, let d = mainDisplay {
-            let x = prefs.fireplaceSide == .left ? d.frame.maxX - 260 : d.frame.minX + 260
-            spot = SIMD2(x, d.frame.minY + 4)
+        if let d = mainDisplay, let g = world.surfaces[.ground(d.id)] {
+            for _ in 0..<8 {
+                let x = Float.random(in: (d.frame.minX + 120)...(d.frame.maxX - 120))
+                if awayFromFire(x, d.frame.minY), let c = g.cellIndex(forX: x) {
+                    candidates.append(SIMD2(x, g.exposed[c] ? g.topY(cell: c) : d.frame.minY + 4))
+                }
+            }
         }
+        let spot = candidates.randomElement()
+        if logEvents { print("[snowman] \(candidates.count) candidates, chose \(spot.map { "\(Int($0.x)),\(Int($0.y))" } ?? "none")"); fflush(stdout) }
         guard let p = spot else { return }
         let sizes: [Float] = [19, 14, 9.5]
         let drops: [Float] = [40, 75, 100]      // just above where each ball will rest
@@ -232,11 +251,15 @@ final class EffectsDirector {
 
         // Plough
         if effectsOn && prefs.ploughVisits && !plough.isActive && now >= nextPloughCheck {
-            nextPloughCheck = now + 30
+            nextPloughCheck = now + 20
             let minGap = 60 * prefs.ploughFrequency.minutes.lowerBound
-            if now - lastPloughVisit > minGap, let g = mainDisplay.flatMap({ world.surfaces[.ground($0.id)] }),
+            // A window piled high gets cleared sooner than the ground.
+            if now - lastPloughVisit > minGap / 4, let w = Plough.windowToClear(in: world, minFill: 0.5) {
+                plough.start(world: world, onSurface: w, fromLeft: Bool.random())
+                lastPloughVisit = now
+            } else if now - lastPloughVisit > minGap, let g = mainDisplay.flatMap({ world.surfaces[.ground($0.id)] }),
                g.totalVolume / g.width > g.maxHeight * 0.35 {
-                sendPlough()
+                sendPlough(onGround: true)
             }
         }
         plough.step(dt: dt, world: world, balls: balls, fx: fx)
@@ -244,8 +267,8 @@ final class EffectsDirector {
 
         // Santa
         santa.enabled = prefs.santaVisits && effectsOn
-        if santa.interval != prefs.santaFrequency.minutes {
-            santa.interval = prefs.santaFrequency.minutes
+        if santa.interval != prefs.santaFrequency.santaMinutes {
+            santa.interval = prefs.santaFrequency.santaMinutes
             santa.scheduleNext(from: now)
         }
         santa.step(dt: dt, world: world, fx: fx)
@@ -435,6 +458,8 @@ final class EffectsDirector {
         for e in plough.events {
             switch e {
             case .honk: sound.play(.beep)
+            case .landed(_, let speed): sound.play(.thud, volume: min(1, 0.4 + speed / 600))
+            case .dumped: sound.play(.splat)
             default: break
             }
         }

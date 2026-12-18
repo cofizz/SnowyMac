@@ -124,7 +124,7 @@ struct SceneBuilder {
         }
         // The plough's berm: a mound pushed ahead of the blade, sitting on top of the snow there.
         let p = director.plough
-        if p.isActive && p.berm > 4, let g = world.displays.indices.contains(p.displayIndex) ? world.surfaces[.ground(world.displays[p.displayIndex].id)] : nil {
+        if p.isActive && !p.airborne && p.berm > 4, let g = world.surface(uid: p.surfaceUID) {
             let flip = p.dir * p.turn
             let front = p.x + flip * (Plough.bladeReach - 2)
             let w = 10 + p.berm.squareRoot() * 1.25
@@ -445,8 +445,10 @@ struct SceneBuilder {
         let lift = p.lift + vib
         let rot = p.pitch * (p.dir >= 0 ? 1 : -1)
         let pivot = W(0, 10 + lift)
-        L.objectFlakes.append(FlakeInstance(pos: W(0, 0.5), size: 34, rot: 0, alpha: 1, depth: 0, kind: 10, seed: 0,
-                                            color: SIMD4(0, 0, 0, 0.45)))
+        if !p.airborne {
+            L.objectFlakes.append(FlakeInstance(pos: W(0, 0.5), size: 34, rot: 0, alpha: 1, depth: 0, kind: 10, seed: 0,
+                                                color: SIMD4(0, 0, 0, 0.45)))
+        }
         L.objects.append(sprite(.ploughBody, at: pivot, offset: SIMD2(-2, 21), scale: SIMD2(flip, 1), rot: rot))
         let bump: (Float) -> Float = { x in 0.55 * valueNoise(x * 0.09, 3.1) }
         for lx: Float in [-21, 23] {

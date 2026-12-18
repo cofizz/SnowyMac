@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.0 — 2026-12-18
+- The snowplough now clears windows too. When a wide window is piled high with snow, the plough drops onto one end of its top edge. It shoves the snow off the far end, turns round for the rest, then drives off the edge and lands on whatever is below. Snow it can't hold tumbles off the front, and snowballs in its way fall too. The snow is conserved: it lands as clumps on whatever is below. The Plough button picks a snowy window first.
+- "Build a Snowman" picks a random spot each time, on a window with room above it or on the ground, away from a lit fire.
+- Santa visits more often: the first visit comes 2½–5½ minutes after launch, then every 10–20 minutes (Sometimes), 4–8 (Often) or 25–45 (Rarely).
+
+
 ## 1.0.0 — 2026-12-18 (Milestone 4: finalization)
 - App icon (drawn in code, `Tools/MakeIcon.swift`).
 - First launch opens the menu panel once; quitting fades the snow out instead of cutting it.
