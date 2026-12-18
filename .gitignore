@@ -1,0 +1,20 @@
+# Build output
+.build/
+build/
+.swiftpm/
+*.xcodeproj
+
+# Secrets (the ElevenLabs key is only ever read from a local env file)
+.env
+.env.*
+
+# Raw, unmastered sound generations (large; the mastered set in Resources/Sounds is committed)
+Resources/Sounds/raw/
+
+# Local test evidence: milestone builds and development screen recordings (they show the
+# developer's own desktop). README media lives in docs/images.
+milestones/
+media/
+
+# macOS
+.DS_Store
